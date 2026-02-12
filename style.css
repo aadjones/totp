@@ -19,7 +19,7 @@ html, body {
   column-gap: 32px;
   row-gap: 0;
   padding: 24px;
-  align-items: center;
+  align-items: stretch;
 }
 
 /* ── Phone frame (visual bg spanning left column) ────────────── */
@@ -173,7 +173,8 @@ html, body {
   overflow: hidden;
   background: #10101c;
   border: 1px solid rgba(255, 255, 255, 0.06);
-  margin: 3px 0;
+  display: flex;
+  align-items: center;
 }
 
 .art-cell canvas {
@@ -223,6 +224,178 @@ html, body {
 @keyframes codeFlash {
   from { opacity: 0; transform: translateY(6px); }
   to   { opacity: 1; transform: translateY(0); }
+}
+
+/* ── 2×2 Grid Layout ─────────────────────────────────────────── */
+#layout.layout-grid {
+  display: block;
+  padding: 0;
+}
+
+.grid-shell {
+  background: #1c1c2e;
+  border-radius: 24px;
+  box-shadow:
+    0 0 0 3px #2a2a40,
+    0 20px 60px rgba(0, 0, 0, 0.6);
+  overflow: hidden;
+  max-width: 880px;
+}
+
+.grid-titlebar {
+  padding: 18px 24px 0;
+  font-size: 20px;
+  font-weight: 700;
+  color: #fff;
+  letter-spacing: -0.02em;
+}
+
+.grid-inner {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  grid-template-rows: auto auto;
+  gap: 16px;
+  padding: 16px 20px 20px;
+}
+
+.grid-card {
+  position: relative;
+  border-radius: 14px;
+  overflow: hidden;
+  background: #12121f;
+  border: 1px solid rgba(255, 255, 255, 0.06);
+  display: flex;
+  flex-direction: column;
+}
+
+.grid-art {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 4 / 1;
+  overflow: hidden;
+}
+
+.grid-art canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.grid-timer {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  z-index: 2;
+  background: rgba(0, 0, 0, 0.5);
+  border-radius: 50%;
+  width: 36px;
+  height: 36px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.grid-timer svg {
+  display: block;
+  width: 32px;
+  height: 32px;
+}
+
+.grid-caption {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 14px;
+}
+
+.grid-icon {
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  flex-shrink: 0;
+}
+
+.grid-icon span {
+  font-size: 15px;
+}
+
+.grid-text {
+  flex: 1;
+  min-width: 0;
+}
+
+.grid-text .code-digits {
+  font-size: 20px;
+  letter-spacing: 2px;
+}
+
+.grid-text .entry-name {
+  font-size: 11px;
+  margin-top: 1px;
+}
+
+/* ── Debug Panel ─────────────────────────────────────────────── */
+.debug-panel {
+  position: fixed;
+  bottom: 16px;
+  left: 16px;
+  background: rgba(20, 20, 35, 0.95);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 12px;
+  padding: 14px 16px;
+  z-index: 9999;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  backdrop-filter: blur(12px);
+  transform: translateY(calc(100% + 32px));
+  opacity: 0;
+  transition: transform 0.25s ease, opacity 0.25s ease;
+  pointer-events: none;
+}
+
+.debug-panel.open {
+  transform: translateY(0);
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.debug-title {
+  font-size: 10px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: rgba(255, 255, 255, 0.35);
+}
+
+.debug-btn {
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 6px;
+  color: rgba(255, 255, 255, 0.6);
+  font-size: 13px;
+  padding: 6px 14px;
+  cursor: pointer;
+  transition: background 0.15s, color 0.15s, border-color 0.15s;
+  font-family: inherit;
+}
+
+.debug-btn:hover {
+  background: rgba(255, 255, 255, 0.1);
+  color: rgba(255, 255, 255, 0.85);
+}
+
+.debug-btn.active {
+  background: rgba(74, 158, 255, 0.2);
+  border-color: rgba(74, 158, 255, 0.4);
+  color: #4a9eff;
+}
+
+.debug-hint {
+  font-size: 10px;
+  color: rgba(255, 255, 255, 0.2);
+  margin-top: 2px;
 }
 
 /* ── Responsive ──────────────────────────────────────────────── */

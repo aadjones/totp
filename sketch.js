@@ -65,6 +65,8 @@ function totpCode(secret, step) {
 let buffers = [];
 let currentSteps = [];
 let refs = [];
+let layoutMode = 'phone'; // 'phone' | 'grid'
+let debugOpen = false;
 
 // ── DOM helpers ──────────────────────────────────────────────────
 function el(tag, className, parent) {
@@ -187,6 +189,149 @@ function buildUI() {
   spacer.style.gridColumn = '1';
 }
 
+// ── Grid Layout Builder ─────────────────────────────────────────
+function buildGridUI() {
+  let layout = el('div', null, document.body);
+  layout.id = 'layout';
+  layout.classList.add('layout-grid');
+
+  // App shell
+  let shell = el('div', 'grid-shell', layout);
+
+  let titleBar = el('div', 'grid-titlebar', shell);
+  let titleText = el('span', null, titleBar);
+  titleText.textContent = 'Authenticator';
+
+  let grid = el('div', 'grid-inner', shell);
+
+  for (let i = 0; i < ENTRIES.length; i++) {
+    let e = ENTRIES[i];
+
+    let card = el('div', 'grid-card', grid);
+
+    // Art area (canvas goes here)
+    let artArea = el('div', 'grid-art', card);
+    artArea.id = 'art-' + i;
+
+    // Countdown ring — top-right overlay
+    let timerWrap = el('div', 'grid-timer', card);
+    let svg = svgEl('svg', { viewBox: '0 0 40 40' }, timerWrap);
+
+    svgEl(
+      'circle',
+      { cx: 20, cy: 20, r: RING_R, class: 'ring-bg' },
+      svg
+    );
+
+    let ringFg = svgEl(
+      'circle',
+      {
+        cx: 20,
+        cy: 20,
+        r: RING_R,
+        class: 'ring-fg',
+        stroke: e.color,
+        'stroke-dasharray': CIRC,
+        'stroke-dashoffset': 0,
+      },
+      svg
+    );
+
+    let ringText = svgEl(
+      'text',
+      { x: 20, y: 21, class: 'ring-text' },
+      svg
+    );
+    ringText.textContent = '30';
+
+    // Caption area: icon + code + name
+    let caption = el('div', 'grid-caption', card);
+
+    let icon = el('div', 'entry-icon grid-icon', caption);
+    icon.style.background = e.color;
+    let iconLetter = el('span', null, icon);
+    iconLetter.textContent = e.name[0];
+
+    let textWrap = el('div', 'grid-text', caption);
+
+    let codeWrap = el('div', 'entry-code', textWrap);
+    let digits = el('span', 'code-digits', codeWrap);
+    digits.textContent = '--- ---';
+
+    let nameDiv = el('div', 'entry-name', textWrap);
+    nameDiv.textContent = e.name;
+
+    refs.push({
+      digits: digits,
+      codeWrap: codeWrap,
+      ring: ringFg,
+      ringText: ringText,
+      entryDiv: card,
+    });
+  }
+}
+
+// ── Debug Panel ─────────────────────────────────────────────────
+function buildDebugPanel() {
+  let panel = el('div', 'debug-panel', document.body);
+  panel.id = 'debug-panel';
+
+  let title = el('div', 'debug-title', panel);
+  title.textContent = 'Layout Debug';
+
+  let modes = [
+    { id: 'phone', label: 'Phone + Art' },
+    { id: 'grid', label: '2\u00d72 Grid' },
+  ];
+
+  modes.forEach(function (m) {
+    let btn = el('button', 'debug-btn', panel);
+    btn.textContent = m.label;
+    btn.dataset.mode = m.id;
+    if (m.id === layoutMode) btn.classList.add('active');
+    btn.addEventListener('click', function () {
+      if (layoutMode === m.id) return;
+      switchLayout(m.id);
+      panel
+        .querySelectorAll('.debug-btn')
+        .forEach(function (b) { b.classList.remove('active'); });
+      btn.classList.add('active');
+    });
+  });
+
+  let hint = el('div', 'debug-hint', panel);
+  hint.textContent = 'Press ` to toggle this panel';
+}
+
+function switchLayout(mode) {
+  layoutMode = mode;
+
+  // Tear down current layout
+  let old = document.getElementById('layout');
+  if (old) old.remove();
+
+  // Reset refs but keep buffers
+  refs = [];
+  currentSteps = currentSteps.map(function () { return -1; });
+
+  // Build new layout
+  if (mode === 'grid') {
+    buildGridUI();
+  } else {
+    buildUI();
+  }
+
+  // Re-attach canvases to new DOM
+  for (let i = 0; i < buffers.length; i++) {
+    let canvas = buffers[i].elt;
+    if (canvas.parentElement) canvas.parentElement.removeChild(canvas);
+    canvas.style.display = 'block';
+    canvas.style.width = '100%';
+    canvas.style.height = 'auto';
+    document.getElementById('art-' + i).appendChild(canvas);
+  }
+}
+
 // ── Generative Systems ───────────────────────────────────────────
 const RENDERERS = [renderFlowField, renderMandala, renderWaves, renderCells];
 
@@ -199,7 +344,7 @@ function renderFlowField(g, code, entry) {
 
   let noiseScl = map(d0, 0, 99, 0.004, 0.025);
   let count = Math.floor(map(d1, 0, 99, 80, 220));
-  let hueBase = map(d2, 0, 99, entry.hue - 40, entry.hue + 40);
+  let hueBase = map(d2, 0, 99, entry.hue - 20, entry.hue + 20);
 
   g.colorMode(HSB, 360, 100, 100, 100);
   g.background(entry.hue, 25, 8);
@@ -213,7 +358,7 @@ function renderFlowField(g, code, entry) {
 
     for (let s = 0; s < 50; s++) {
       let angle = noise(x * noiseScl, y * noiseScl, i * 0.005) * TWO_PI * 2;
-      let h = (hueBase + s * 1.5 + 360) % 360;
+      let h = (hueBase + s * 0.5 + 360) % 360;
       g.fill(h, 45 + s * 0.4, 65 + s * 0.6, 12);
       g.ellipse(x, y, 5, 5);
       x += cos(angle) * 2;
@@ -266,7 +411,7 @@ function renderMandala(g, code, entry) {
       let px = cx + cos(angle) * rx;
       let py = cy + sin(angle) * ry;
 
-      let h = (entry.hue + r * 28 + s * 4) % 360;
+      let h = (entry.hue + ((r * 12 + s * 3) % 80 - 40) + 360) % 360;
       let bright = 55 + rng() * 35;
       let sat = 50 + rng() * 35;
       g.fill(h, sat, bright, 75);
@@ -359,7 +504,7 @@ function renderCells(g, code, entry) {
 
   let rowCount = Math.floor(map(d0, 0, 99, 3, 6));
   let fillRatio = map(d1, 0, 99, 0.25, 0.7);
-  let spread = map(d2, 0, 99, 8, 55);
+  let spread = map(d2, 0, 99, 8, 30);
 
   let cellSize = g.height / rowCount;
   let cols = Math.floor(g.width / cellSize);
@@ -396,6 +541,7 @@ function renderCells(g, code, entry) {
 function setup() {
   noCanvas();
   buildUI();
+  buildDebugPanel();
   frameRate(30);
 
   for (let i = 0; i < ENTRIES.length; i++) {
@@ -413,6 +559,14 @@ function setup() {
 
     currentSteps.push(-1);
   }
+
+  // Backtick toggles debug panel
+  document.addEventListener('keydown', function (ev) {
+    if (ev.key === '`') {
+      debugOpen = !debugOpen;
+      document.getElementById('debug-panel').classList.toggle('open', debugOpen);
+    }
+  });
 }
 
 function draw() {
