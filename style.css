@@ -392,6 +392,42 @@ html, body {
   color: #4a9eff;
 }
 
+.debug-row {
+  display: flex;
+  gap: 6px;
+}
+
+.debug-assign {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.debug-assign-label {
+  font-size: 11px;
+  color: rgba(255, 255, 255, 0.5);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 110px;
+}
+
+.debug-select {
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 4px;
+  color: rgba(255, 255, 255, 0.7);
+  font-size: 11px;
+  padding: 3px 6px;
+  font-family: inherit;
+  cursor: pointer;
+}
+
+.debug-select:hover {
+  background: rgba(255, 255, 255, 0.1);
+}
+
 .debug-hint {
   font-size: 10px;
   color: rgba(255, 255, 255, 0.2);
